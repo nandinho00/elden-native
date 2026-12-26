@@ -6,6 +6,7 @@
 #include "../pad_slots.h"
 #include "../pad_join.h"
 #include "input_android.h"
+#include "kbm_merge.h"
 #include "pad_motion.h"
 #include <android/looper.h>
 #include <dirent.h>
@@ -56,10 +57,18 @@ static void publish_pad(int p) {   // under g_mu
     nxin_pad_out(&g_pad[p], deadzone(), &b, &lx, &ly, &rx, &ry);
     dm_pad_set_player(p, b, lx, ly, rx, ry);
 }
+static uint32_t g_kbm_buttons;
+static int32_t g_kbm_axes[4];
+static void kbm_clear(void) {
+    g_kbm_buttons = 0;
+    memset(g_kbm_axes, 0, sizeof g_kbm_axes);
+}
 static void publish_touch_pad(void) {   // under g_mu
     uint64_t b; int32_t lx, ly, rx, ry;
     nxin_touch_pad(&g_touch, &b, &lx, &ly, &rx, &ry);
-    dm_input_set(b | g_shake_btn, lx, ly, rx, ry);
+    dm_input_set(b | g_shake_btn | g_kbm_buttons,
+        kbm_merge(lx, g_kbm_axes[0]), kbm_merge(ly, g_kbm_axes[1]),
+        kbm_merge(rx, g_kbm_axes[2]), kbm_merge(ry, g_kbm_axes[3]));
 }
 static void publish_fingers(void) {   // under g_mu
     _Static_assert(sizeof(nxin_finger) == sizeof(dm_touch), "finger layout");
@@ -214,6 +223,16 @@ bool nxhost_input_axes(int device, const int *axes, const float *values, int n) 
 bool nxhost_input_axis(int device, int axis, float value) { return nxhost_input_axes(device, &axis, &value, 1); }
 void nxhost_input_deadzone(float dz) { pthread_mutex_lock(&g_mu); g_dz = dz < 0 ? 0 : dz > 0.9f ? 0.9f : dz; pthread_mutex_unlock(&g_mu); }
 
+void nxhost_input_kbm(uint32_t buttons, int32_t lx, int32_t ly, int32_t rx, int32_t ry) {
+    pthread_mutex_lock(&g_mu); touch_once();
+    if (!g_held) {
+        g_kbm_buttons = buttons & 0xffffu;
+        g_kbm_axes[0] = kbm_axis(lx); g_kbm_axes[1] = kbm_axis(ly);
+        g_kbm_axes[2] = kbm_axis(rx); g_kbm_axes[3] = kbm_axis(ry);
+        publish_touch_pad();
+    }
+    pthread_mutex_unlock(&g_mu);
+}
 void nxhost_input_touch(int action, int id, float x, float y) {
     pthread_mutex_lock(&g_mu); touch_once();
     if (g_held && action != AM_LOOK_CONFIG) { pthread_mutex_unlock(&g_mu); return; }
@@ -273,6 +292,7 @@ void nxhost_text_input_callback(nxhost_text_input_fn fn, void *ctx) {
 static void input_hold(int on) {
     pthread_mutex_lock(&g_mu);
     g_held = on;
+    kbm_clear(); touch_once();
     for (int p = 0; p < DM_PLAYERS; p++) if (pad_slot_mask(&g_slots) >> p & 1) { memset(&g_pad[p], 0, sizeof g_pad[p]); g_pad[p].map = pad_map(); publish_pad(p); }
     touch_release_all();
     pthread_mutex_unlock(&g_mu);
@@ -592,7 +612,7 @@ void nxhost_audio_interrupt(bool on) {
 }
 void nxhost_audio_route_changed(void) { LOG("audio: the output device changed; opening the streams again"); dm_audio_reset(); }
 static void input_release(void) {   // what is held when the app leaves the screen is let go: the game must not see a button stuck down
-    pthread_mutex_lock(&g_mu);
+    pthread_mutex_lock(&g_mu); kbm_clear(); touch_once();
     for (int p = 0; p < DM_PLAYERS; p++) if (g_slots.owner[p]) { memset(&g_pad[p], 0, sizeof g_pad[p]); g_pad[p].map = pad_map(); dm_pad_set_player(p, 0, 0, 0, 0, 0); }
     touch_release_all();
     pthread_mutex_unlock(&g_mu);

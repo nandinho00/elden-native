@@ -2,7 +2,7 @@
 
 Experimental Android build for title `0400F5802371E000`, based on [Banana Native v0.3.54](https://git.eden-emu.dev/Wick3dPhant0m/BananaNative) at `41b24b42ee94b833e90d25be37cd73d75e5926d5`. See [LICENSE](LICENSE) for upstream attribution. This is an unofficial project.
 
-The standalone Play build uses the Android application ID `dev.eldennative.android`. Its Java namespace stays `dev.nxnative.android` for compatibility with native code. Use `dev.eldennative.android/.Launch` for frontend shortcuts.
+The standalone Play build uses the Android application ID `dev.nando.eldennative.android`. Its Java namespace stays `dev.nxnative.android` for compatibility with native code. Use `dev.nando.eldennative.android/.Launch` for frontend shortcuts.
 
 Android installs this build beside the original `dev.nxnative.android.play` release. Back up saves in the old app, select the same game file in the new one, and import the backup before removing the old app. Later in-place updates require the same application ID and signing certificate. Keep the signing key private.
 
@@ -23,7 +23,7 @@ python -m venv "$env:TEMP/er-nup-env"
 New-Item -ItemType Directory -Force draft
 ```
 
-Place the original v0.3.54 Android release in `draft/bn-original.apk` and the Turnip Gen8 V39 driver archive in `draft/Turnip_Gen8_V39.zip`. Download [Banner Standard R2](https://github.com/The412Banner/Banners-Turnip/releases/download/v27.0.0-20261217-r2/Turnip-v27.0.0-20261217-r2.zip) to `draft/Turnip-v27.0.0-20261217-r2.zip`. The script verifies all three SHA-256 hashes and checks both bundled drivers in the APK. Run `python build-standalone.py` to produce `draft/Elden-Native.apk` and its checksum. This is a debug-signed Play build.
+Place the original v0.3.54 Android release in `draft/bn-original.apk` and the Turnip Gen8 V39 driver archive in `draft/Turnip_Gen8_V39.zip`. Download [Banner Standard R2](https://github.com/The412Banner/Banners-Turnip/releases/download/v27.0.0-20261217-r2/Turnip-v27.0.0-20261217-r2.zip) to `draft/Turnip-v27.0.0-20261217-r2.zip`. The script verifies all three SHA-256 hashes and checks both bundled drivers in the APK. Run `python build-standalone.py` to produce `draft/Elden-Native-Nando.apk` and its checksum. This is a debug-signed Play build.
 
 ## Development
 

@@ -40,6 +40,9 @@ final class Native {
     /** Whether this host takes input events (nxhost_input_*). */
     static native boolean hasInput();
 
+    static native boolean hasKeyboardMouse();
+    static native void keyboardMouse(int buttons, int lx, int ly, int rx, int ry);
+
     /** A gamepad connected (player 0..7, -1 when every player is taken) or gone. */
     static native int deviceAdded(int device, String name, boolean labelled);
 

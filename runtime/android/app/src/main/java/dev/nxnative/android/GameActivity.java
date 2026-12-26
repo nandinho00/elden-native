@@ -66,6 +66,7 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
     private String gpuLabel, driverLabel;
     private static Boolean overlayEnv;   // DM_OVERLAY in env.txt: overrides the setting for this run (static: a screen created again keeps it)
     private TouchControls controls;
+    private KeyboardMouse kbm;
     private SidePanel panel;
     private View handle;   // the panel's strip along the right edge (clean mode hides it too; Back still opens the menu, and the panel from it)
     private final HashSet<Integer> pads = new HashSet<>();   // the gamepads with a player: the on-screen controls hide while there is one
@@ -120,7 +121,7 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
             fail(e.getMessage());
             return;
         }
-        FrameLayout root = new FrameLayout(this);
+        KeyboardMouse.Root root = new KeyboardMouse.Root(this);
         rootView = root;
         SurfaceView surface = new SurfaceView(this);
         surface.getHolder().addCallback(this);
@@ -157,6 +158,9 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
         combo = new PadPanel.Combo(Prefs.panelPad(this, id));   // Settings › Controller: in-game panel
         panel.padButtons(PadPanel.confirmBack(Prefs.padMap(this, id), Prefs.xboxButtons(this, id) == 2 ? 2 : 0));   // the game's own A and B, as the host maps them from this start
         panel.onOpen = this::releaseGameInput;
+        if (Native.hasKeyboardMouse()) kbm = new KeyboardMouse(this, root,
+                () -> input && started && resumedNow && !paused && panel != null && !panel.isOpen() && !controls.editing(),
+                Native::keyboardMouse);
         // The layout editor needs the whole screen: the panel closes, and Paused (over the controls: its first tap would continue the game) hides while it is open;
         // the game stays paused
         controls.onEditStart = () -> { panel.close(); pausedView.setVisibility(View.GONE); };
@@ -1155,6 +1159,7 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
     private Runnable lsfgFollow;   // stops Lsfg.follow (frame generation's choices following the screen while the game runs)
 
     @Override protected void onDestroy() {
+        if (kbm != null) kbm.stop();
         if (lsfgFollow != null) { lsfgFollow.run(); lsfgFollow = null; }
         if (layer != null) { layer.stop(); layer = null; }
         TextInput.gone(this);
@@ -1382,6 +1387,7 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
      * while the panel takes the controller (their releases go to the panel)
      */
     private void releaseGameInput() {
+        if (kbm != null) kbm.stop();
         if (!input) return;
         for (Map.Entry<Integer, HashSet<Integer>> d : gameKeys.entrySet()) for (int k : d.getValue()) Native.key(d.getKey(), k, false);
         gameKeys.clear();
@@ -1392,6 +1398,7 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
     /** The in-game menu's Pause */
     void pause() {
         if (!started || paused) return;
+        if (kbm != null) kbm.stop();
         paused = true;
         Native.lifecycle(4);
         Native.motionStop();
@@ -1446,7 +1453,7 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
     @Override public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
         if (hasFocus) immersive();   // the bars come back after a dialog, the keyboard or the notification shade
-        else combo.reset();   // a dialog or the background: the combination's keys may come up elsewhere
+        else { if (kbm != null) kbm.stop(); if (combo != null) combo.reset(); }   // a dialog or the background: the combination's keys may come up elsewhere
         // Gamepad sticks, triggers and a DualShock's d-pad (hat axes) come as joystick motion events, which Android batches by default and hands over at the window's next
         // frame (Choreographer): up to one display refresh late (16.7 ms at 60 Hz), later when the main thread is busy then. Unbuffered, each reaches onGenericMotionEvent
         // and the host (Native.axes) as it arrives; the game reads it at its next input read. Button presses (key events) were never batched. Asked of the window's root
@@ -1482,6 +1489,7 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
     }
     private boolean resumedNow;
     @Override protected void onPause() {
+        if (kbm != null) kbm.stop();
         resumedNow = false;
         if (started) { Native.motionStop(); if (padMotion != null) padMotion.pause(); Native.lifecycle(0); }
         super.onPause();
@@ -1544,6 +1552,7 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
         deviceAxes.remove(id);
     }
     @Override public void onInputDeviceRemoved(int id) {
+        if (kbm != null) kbm.stop();
         Native.deviceRemoved(id); deviceAxes.remove(id);
         if (padMotion != null) padMotion.detach(id);
         if (order != null) order.removed(id);
@@ -1558,6 +1567,7 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
     @Override public void onInputDeviceChanged(int id) { deviceAxes.remove(id); }
 
     @Override public boolean dispatchKeyEvent(KeyEvent e) {
+        if (kbm != null && kbm.key(e)) return true;
         if (panel == null) return super.dispatchKeyEvent(e);   // no host for this game (onCreate): only the message is shown
         // A controller opens the in-game menu and closes it or the panel (PadPanel.Combo: Home, or − and + held; Settings › Controller: in-game panel); while it is open the pad moves
         // through it and the game gets no pad keys. A key the panel took a press of stays the panel's until it comes up

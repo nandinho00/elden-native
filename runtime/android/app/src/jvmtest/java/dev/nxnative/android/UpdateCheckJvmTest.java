@@ -207,12 +207,12 @@ public final class UpdateCheckJvmTest {
         eq("0.13.0", v(UpdateCheck.appVersion("0.13-preview")), "two-part preview");
         eq(null, v(UpdateCheck.tagVersion("v0.1-bringup")), "legacy bringup tag");
         eq(null, v(UpdateCheck.tagVersion("v0.1234567")), "oversized minor version");
-        eq("https://api.github.com/repos/0xm3trix/elden-native/releases?per_page=10", UpdateCheck.ELDEN.api, "standalone feed");
-        String asset = "{\"name\":\"Elden-Native.apk\",\"browser_download_url\":\"https://github.com/0xm3trix/elden-native/releases/download/v0.12/Elden-Native.apk\",\"size\":123,\"digest\":\"sha256:" + HEX + "\"}";
-        String feed = "[{\"tag_name\":\"v0.12\",\"assets\":[" + asset.replace("Elden-Native.apk", "other.apk") + "," + asset + "]}]";
+        eq("https://api.github.com/repos/nandinho00/elden-native/releases?per_page=10", UpdateCheck.ELDEN.api, "standalone feed");
+        String asset = "{\"name\":\"Elden-Native-Nando.apk\",\"browser_download_url\":\"https://github.com/nandinho00/elden-native/releases/download/v0.12/Elden-Native-Nando.apk\",\"size\":123,\"digest\":\"sha256:" + HEX + "\"}";
+        String feed = "[{\"tag_name\":\"v0.12\",\"assets\":[" + asset.replace("Elden-Native-Nando.apk", "other.apk") + "," + asset + "]}]";
         List<UpdateCheck.Release> elden = UpdateCheck.parse(feed, UpdateCheck.ELDEN);
         UpdateCheck.Update found = UpdateCheck.pick(elden, UpdateCheck.appVersion("0.9"));
-        eq("Elden-Native.apk", found.apk.name, "select the standalone APK");
+        eq("Elden-Native-Nando.apk", found.apk.name, "select the standalone APK");
         eq(HEX, found.sha256, "GitHub digest");
         eq(null, UpdateCheck.pick(elden, UpdateCheck.appVersion("0.12.0")), "equivalent versions");
         eq(null, UpdateCheck.pick(elden, UpdateCheck.appVersion("0.13")), "never downgrade");

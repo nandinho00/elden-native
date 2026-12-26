@@ -248,8 +248,8 @@ android {
 
     defaultConfig {
         if (dualStage) testInstrumentationRunner 'dev.unchartedg2.game.DualProbe'
-        applicationId isolatedPs4 ? 'dev.eldennative.android.dual' : nxLive ? 'dev.bananative.android' : nxPlay ? 'dev.eldennative.android' : nxApp ? "dev.nxnative.android.$nxApp" : 'dev.nxnative.android'
-        resValue 'string', 'app_name', isolatedPs4 ? 'Elden Native Dual' : nxPlay || nxLive ? 'Elden Native' : nxApp ? nxLabel : 'Elden Native test'
+        applicationId isolatedPs4 ? 'dev.nando.eldennative.android.dual' : nxLive ? 'dev.bananative.android' : nxPlay ? 'dev.nando.eldennative.android' : nxApp ? "dev.nxnative.android.$nxApp" : 'dev.nxnative.android'
+        resValue 'string', 'app_name', isolatedPs4 ? 'Elden Native Nando Dual' : nxPlay ? 'Elden Native Nando' : nxLive ? 'Elden Native' : nxApp ? nxLabel : 'Elden Native test'
         minSdk nxMinSdk
         targetSdk 35
         versionCode nxVersionCode

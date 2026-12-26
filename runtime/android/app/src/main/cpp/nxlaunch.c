@@ -39,6 +39,7 @@ void nxhost_env_changed(void);
 #pragma weak nxhost_input_axes
 #pragma weak nxhost_input_motion
 #pragma weak nxhost_input_touch
+#pragma weak nxhost_input_kbm
 #pragma weak nxhost_touch_layout
 #pragma weak nxhost_touch_controls_enable
 #pragma weak nxhost_touch_controls_set
@@ -384,6 +385,12 @@ JNIEXPORT jboolean JNICALL Java_dev_nxnative_android_Native_axes(JNIEnv *env, jc
     jint a[64]; jfloat v[64];
     (*env)->GetIntArrayRegion(env, axes, 0, n, a); (*env)->GetFloatArrayRegion(env, values, 0, n, v);
     return nxhost_input_axes(device, (const int *)a, v, n);
+}
+JNIEXPORT jboolean JNICALL Java_dev_nxnative_android_Native_hasKeyboardMouse(JNIEnv *env, jclass cls) {
+    (void)env; (void)cls; return nxhost_input_kbm != NULL;
+}
+JNIEXPORT void JNICALL Java_dev_nxnative_android_Native_keyboardMouse(JNIEnv *env, jclass cls, jint buttons, jint lx, jint ly, jint rx, jint ry) {
+    (void)env; (void)cls; if (nxhost_input_kbm) nxhost_input_kbm((uint32_t)buttons,lx,ly,rx,ry);
 }
 JNIEXPORT void JNICALL Java_dev_nxnative_android_Native_touch(JNIEnv *env, jclass cls, jint action, jint pointer, jfloat x, jfloat y) {
     (void)env; (void)cls; if (nxhost_input_touch) nxhost_input_touch(action, pointer, x, y);

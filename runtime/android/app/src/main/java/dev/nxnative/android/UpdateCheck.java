@@ -52,7 +52,7 @@ final class UpdateCheck {
     }
 
     static final String REPO = "moceure/BananaNative";
-    static final String PROJECT = "0xm3trix/elden-native";
+    static final String PROJECT = "nandinho00/elden-native";
     static final String PROJECT_URL = "https://" + GITHUB_HOST + "/" + PROJECT;
     static final Source ELDEN = github(PROJECT);
 
@@ -210,7 +210,7 @@ final class UpdateCheck {
         if (r.assets == null) return null;
         for (Asset a : r.assets) {
             if (a == null || a.name == null || a.url == null) continue;
-            if (r.source == ELDEN && (!"Elden-Native.apk".equals(a.name) || sha256(a.digest) == null)) continue;
+            if (r.source == ELDEN && (!"Elden-Native-Nando.apk".equals(a.name) || sha256(a.digest) == null)) continue;
             if (!a.name.toLowerCase(Locale.ROOT).endsWith(".apk") || !allowedAsset(a.url, r.source)) continue;
             if (a.name.toLowerCase(Locale.ROOT).contains(ANDROID12_MARK) != android12) continue;
             if (BAD_DIGEST.equals(sha256(a.digest))) continue;

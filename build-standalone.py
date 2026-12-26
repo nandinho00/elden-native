@@ -112,7 +112,7 @@ subprocess.run([cm / "cmake.exe", "--build", build, "--target", layer, "-j", "4"
 layer_lib = "lib" + layer + ".so"
 shutil.copyfile(build / layer_lib, libs / layer_lib)
 subprocess.run([app / "gradlew.bat", "-PnxGames=0400F5802371E000", "-PnxPlay=true",
-                *extra, "-PnxVersion=0.30", "-PnxVersionCode=12",
+                *extra, "-PnxVersion=0.30-kbm1", "-PnxVersionCode=13",
                 f"-PnxTurnipAssets={assets}",
                 "-PnxPackEngine=native", f"-PnxPackStage={stage}", f"-PnxPython={python}",
                 "--max-workers=3", "assembleDebug",
@@ -129,6 +129,6 @@ with zipfile.ZipFile(artifact) as z:
         for lib in ("ps4platform", "bbprepare", "bbgpu", "main", "SDL3", "orbis_pkg", "ps4_hook_impl", "hook_impl"):
             z.getinfo("lib/arm64-v8a/lib" + lib + ".so")
         z.getinfo("assets/ps4/licenses.txt")
-target = out / ("Elden-Native-Update.apk" if args.dual_update else "Elden-Native-Dual.apk" if dual else "Elden-Native.apk")
+target = out / ("Elden-Nando-KBM1-Update.apk" if args.dual_update else "Elden-Nando-KBM1-Dual.apk" if dual else "Elden-Native-Nando.apk")
 shutil.copyfile(artifact, target)
 target.with_suffix(".apk.sha256").write_text(hashlib.sha256(target.read_bytes()).hexdigest() + "  " + target.name + "\n", encoding="ascii")
