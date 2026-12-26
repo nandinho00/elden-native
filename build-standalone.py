@@ -59,7 +59,7 @@ with zipfile.ZipFile(apk) as z:
     with zipfile.ZipFile(io.BytesIO(z.read("assets/pack/python.zip"))) as python_home:
         python_home.extractall(stage / "python")
 
-sdk = Path(os.environ["LOCALAPPDATA"]) / "Android/Sdk"
+sdk = Path(os.environ["ANDROID_HOME"]) if os.environ.get("ANDROID_HOME") else Path(os.environ["LOCALAPPDATA"]) / "Android/Sdk"
 python = Path(os.environ["TEMP"]) / "er-nup-env/Scripts/python.exe"
 toolchain = sdk / "ndk/30.0.16248370/toolchains/llvm/prebuilt/windows-x86_64/bin"
 os.environ.update(ANDROID_HOME=str(sdk), PYTHONUTF8="1",

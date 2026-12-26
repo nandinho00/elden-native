@@ -1,0 +1,80 @@
+name: KBM1 Android candidate
+on:
+  workflow_dispatch:
+  push:
+    branches: [feature/keyboard-mouse]
+    paths: ['.github/workflows/kbm-build.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validate keyboard state
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force "$env:RUNNER_TEMP/kbm" | Out-Null
+          javac -Xlint:all -Werror -d "$env:RUNNER_TEMP/kbm" runtime/android/app/src/main/java/dev/nxnative/android/KeyboardMouseState.java runtime/android/app/src/jvmtest/java/dev/nxnative/android/KeyboardMouseStateJvmTest.java
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          java -cp "$env:RUNNER_TEMP/kbm" dev.nxnative.android.KeyboardMouseStateJvmTest
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Prepare pinned SDK and dependencies
+        shell: pwsh
+        run: |
+          $sdk = $env:ANDROID_HOME
+          if (!$sdk) { throw "Hosted runner has no Android SDK" }
+          $manager = Get-ChildItem "$sdk/cmdline-tools" -Recurse -Filter sdkmanager.bat | Select-Object -First 1
+          if (!$manager) { throw "sdkmanager unavailable" }
+          & $manager.FullName --sdk_root="$sdk" "platforms;android-36" "ndk;28.2.13676358" "ndk;30.0.16248370" "cmake;3.22.1"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          rustup target add aarch64-linux-android
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -m venv "$env:TEMP/er-nup-env"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          & "$env:TEMP/er-nup-env/Scripts/python.exe" -m pip install fonttools
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Fetch verified upstream build inputs (no game data)
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force draft | Out-Null
+          $files = @(
+            @("https://git.eden-emu.dev/Wick3dPhant0m/BananaNative/releases/download/v0.3.54/banana-native-v0.3.54.apk","draft/bn-original.apk","462157f548bbbd12fb632720333985899afcfc89e667e44beace58e508116ebc"),
+            @("https://github.com/StevenMXZ/Adreno-Tools-Drivers/releases/download/v39/Turnip_Gen8_V39.zip","draft/Turnip_Gen8_V39.zip","572e415c11b636ea2a4c4968c60a9b24e459302549c8ea38e814dbd07e40654d"),
+            @("https://github.com/The412Banner/Banners-Turnip/releases/download/v27.0.0-20261217-r2/Turnip-v27.0.0-20261217-r2.zip","draft/Turnip-v27.0.0-20261217-r2.zip","e7a8c20e62a3e29b6291cbc0841fc6bf3bc65f63c6e8ed4fa87c1c238955c869")
+          )
+          foreach ($file in $files) {
+            curl.exe --fail --location --retry 2 --output $file[1] $file[0]
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+            if ((Get-FileHash $file[1] -Algorithm SHA256).Hash.ToLowerInvariant() -ne $file[2]) { throw "Unexpected hash for $($file[1])" }
+          }
+      - name: Build source candidate
+        shell: pwsh
+        run: |
+          python build-standalone.py
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $tools = Get-ChildItem "$env:ANDROID_HOME/build-tools" -Directory | Sort-Object Name -Descending | Select-Object -First 1
+          & "$($tools.FullName)/apksigner.bat" verify --verbose draft/Elden-Native-Nando.apk
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          & "$($tools.FullName)/zipalign.exe" -c -P 16 -v 4 draft/Elden-Native-Nando.apk
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Elden-KBM1-Android-test
+          path: |
+            draft/Elden-Native-Nando.apk
+            draft/Elden-Native-Nando.apk.sha256
+          if-no-files-found: error
+          retention-days: 2
